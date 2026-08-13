@@ -1,0 +1,44 @@
+:root {
+  --text: #2b2b33;
+  --text-muted: #6b6b76;
+  --bg: #f5f5f7;
+  --panel-bg: #ffffff;
+  --border: #e0e0e6;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --accent-bg: #eaf1fe;
+  --danger: #dc2626;
+  --danger-bg: #fdecec;
+  --warning-bg: #fff7e6;
+  --warning-text: #92620a;
+  --error-text: #dc2626;
+
+  font-family: system-ui, "Segoe UI", "PingFang TC", "Microsoft JhengHei",
+    Roboto, sans-serif;
+  color-scheme: light;
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input,
+select {
+  font-family: inherit;
+}

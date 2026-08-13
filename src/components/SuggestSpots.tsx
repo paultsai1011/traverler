@@ -1,0 +1,150 @@
+import { useState } from "react";
+import type { LatLng, Spot } from "../types";
+import { createId } from "../storage/db";
+import { searchAddress } from "../routing/geocode";
+import { clampBBox, fetchNearbyAttractions, type OverpassSuggestion } from "../routing/overpass";
+import { haversineMeters } from "../routing/osrm";
+import { CATEGORY_LABELS, DEFAULT_STAY_MINUTES } from "../data/defaultDurations";
+
+interface SuggestSpotsProps {
+  existingSpots: Spot[];
+  selectedSpotIds: string[];
+  centerHint?: LatLng;
+  onToggleSuggestion: (spot: Spot, checked: boolean) => void;
+}
+
+const DEDUPE_RADIUS_METERS = 150;
+
+export default function SuggestSpots({
+  existingSpots,
+  selectedSpotIds,
+  centerHint,
+  onToggleSuggestion,
+}: SuggestSpotsProps) {
+  const [region, setRegion] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [suggestions, setSuggestions] = useState<OverpassSuggestion[]>([]);
+  // Remembers the Spot id created the first time each suggestion is checked,
+  // so re-checking/unchecking it toggles the same spot instead of creating
+  // duplicates in the trip's spot pool.
+  const [createdIds, setCreatedIds] = useState<Record<string, string>>({});
+
+  async function handleSearch() {
+    if (!region.trim()) return;
+    setLoading(true);
+    setError(null);
+    setSuggestions([]);
+    try {
+      const geocoded = await searchAddress(region);
+      if (geocoded.length === 0) {
+        setError("找不到這個地區，請試試更明確的地名（例如：宜野灣市）");
+        return;
+      }
+      const place = geocoded[0];
+      const bbox = clampBBox(place.boundingBox);
+      const pois = await fetchNearbyAttractions(bbox);
+
+      const nonDuplicate = pois.filter(
+        (poi) =>
+          !existingSpots.some(
+            (spot) =>
+              haversineMeters(spot.location, poi.location) <
+              DEDUPE_RADIUS_METERS
+          )
+      );
+
+      const center = centerHint ?? place.location;
+      nonDuplicate.sort(
+        (a, b) =>
+          haversineMeters(center, a.location) -
+          haversineMeters(center, b.location)
+      );
+
+      if (nonDuplicate.length === 0) {
+        setError("這個地區沒有找到新的建議景點（可能都已經在你的清單中了）");
+        return;
+      }
+
+      setSuggestions(nonDuplicate);
+    } catch {
+      setError("搜尋失敗，請稍後再試");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function isChecked(suggestion: OverpassSuggestion): boolean {
+    const spotId = createdIds[suggestion.osmId];
+    return spotId ? selectedSpotIds.includes(spotId) : false;
+  }
+
+  function handleToggle(suggestion: OverpassSuggestion, checked: boolean) {
+    let spotId = createdIds[suggestion.osmId];
+    if (!spotId) {
+      spotId = createId();
+      setCreatedIds((prev) => ({ ...prev, [suggestion.osmId]: spotId! }));
+    }
+    const spot: Spot = {
+      id: spotId,
+      name: suggestion.name,
+      category: suggestion.category,
+      location: suggestion.location,
+      stayMinutes: DEFAULT_STAY_MINUTES[suggestion.category],
+    };
+    onToggleSuggestion(spot, checked);
+  }
+
+  return (
+    <div className="suggest-spots">
+      <h4>自動建議景點</h4>
+      <p className="muted">
+        輸入想去的地區，自動從地圖資料庫找附近的景點建議 ·
+        勾選後會立即加入今天的行程（已在清單中的景點不會重複建議）
+      </p>
+      <div className="form-row">
+        <input
+          type="text"
+          placeholder="旅遊地區（例如：宜野灣市、京都嵐山）"
+          value={region}
+          onChange={(e) => setRegion(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              handleSearch();
+            }
+          }}
+        />
+        <button type="button" onClick={handleSearch} disabled={loading}>
+          {loading ? "搜尋中…" : "搜尋建議景點"}
+        </button>
+      </div>
+      {error && <p className="hint-error">{error}</p>}
+
+      {suggestions.length > 0 && (
+        <ul className="checkbox-list suggestion-list">
+          {suggestions.map((s) => (
+            <li key={s.osmId}>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={isChecked(s)}
+                  onChange={(e) => handleToggle(s, e.target.checked)}
+                />
+                {s.name}
+                <span className="muted">
+                  {" "}
+                  · {CATEGORY_LABELS[s.category]}
+                  {centerHint &&
+                    ` · 距住宿約 ${(
+                      haversineMeters(centerHint, s.location) / 1000
+                    ).toFixed(1)} km`}
+                </span>
+              </label>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
