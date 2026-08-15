@@ -27,6 +27,10 @@ export interface Accommodation {
   name: string;
   location: LatLng;
   address?: string;
+  /** Marks entries used as flight in/out points (e.g. 關西國際機場) so they
+   * can be picked as a day's start/end just like a hotel, and offered as
+   * sensible defaults for the first/last day of a trip. */
+  isAirport?: boolean;
 }
 
 export type TravelMode = "car" | "transit";

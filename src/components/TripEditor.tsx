@@ -35,6 +35,7 @@ function AccommodationSelect({
       {!allowNone && <option value="">請選擇住宿</option>}
       {accommodations.map((acc) => (
         <option key={acc.id} value={acc.id}>
+          {acc.isAirport ? "✈️ " : ""}
           {acc.name}
         </option>
       ))}
@@ -43,13 +44,20 @@ function AccommodationSelect({
 }
 
 function makeDefaultDay(index: number, accommodations: Accommodation[]): Day {
-  const firstAccId = accommodations[0]?.id ?? null;
+  // Day 1 naturally starts from wherever the flight lands, if an airport
+  // has been set up; later days default to a regular hotel instead.
+  const airport = accommodations.find((a) => a.isAirport);
+  const firstHotel = accommodations.find((a) => !a.isAirport);
+  const defaultAccId =
+    index === 0
+      ? airport?.id ?? firstHotel?.id ?? accommodations[0]?.id ?? null
+      : firstHotel?.id ?? accommodations[0]?.id ?? null;
   return {
     id: createId(),
     label: `Day ${index + 1}`,
     startTime: "09:00",
     endTime: "18:00",
-    startAccommodationId: firstAccId,
+    startAccommodationId: defaultAccId,
     endAccommodationId: null,
     spotIds: [],
     travelMode: "car",

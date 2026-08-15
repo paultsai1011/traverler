@@ -143,6 +143,7 @@ function AccommodationForm({
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
   const [location, setLocation] = useState<LatLng | null>(null);
+  const [isAirport, setIsAirport] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [resolvingName, setResolvingName] = useState(false);
 
@@ -167,6 +168,7 @@ function AccommodationForm({
     setName("");
     setAddress("");
     setLocation(null);
+    setIsAirport(false);
     setEditingId(null);
   }
 
@@ -175,7 +177,7 @@ function AccommodationForm({
     if (editingId) {
       onAccommodationsChange(
         accommodations.map((a) =>
-          a.id === editingId ? { ...a, name, address, location } : a
+          a.id === editingId ? { ...a, name, address, location, isAirport } : a
         )
       );
     } else {
@@ -184,6 +186,7 @@ function AccommodationForm({
         name,
         address,
         location,
+        isAirport,
       };
       onAccommodationsChange([...accommodations, newAcc]);
     }
@@ -195,6 +198,7 @@ function AccommodationForm({
     setName(acc.name);
     setAddress(acc.address ?? "");
     setLocation(acc.location);
+    setIsAirport(acc.isAirport ?? false);
   }
 
   function handleDelete(id: string, name: string) {
@@ -222,7 +226,10 @@ function AccommodationForm({
         {accommodations.map((acc) => (
           <li key={acc.id} className={editingId === acc.id ? "editing" : ""}>
             <span>
-              <strong>{acc.name}</strong>
+              <strong>
+                {acc.isAirport ? "✈️ " : ""}
+                {acc.name}
+              </strong>
               {acc.address && <span className="muted"> · {acc.address}</span>}
             </span>
             <span className="entity-actions">
@@ -285,6 +292,14 @@ function AccommodationForm({
             {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
           </p>
         )}
+        <label className="checkbox-inline">
+          <input
+            type="checkbox"
+            checked={isAirport}
+            onChange={(e) => setIsAirport(e.target.checked)}
+          />
+          ✈️ 這是機場（入境/出境用）
+        </label>
         <div className="form-row">
           <button
             type="button"
