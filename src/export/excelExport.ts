@@ -4,6 +4,7 @@
 import * as XLSX from "xlsx";
 import type { Day, Trip } from "../types";
 import { CATEGORY_LABELS } from "../data/defaultDurations";
+import { AUDIENCE_LABELS } from "../data/audienceTags";
 
 function sanitizeSheetName(name: string, usedNames: Set<string>): string {
   const base = name.replace(/[\\/*?:[\]]/g, "").slice(0, 28) || "Day";
@@ -37,6 +38,11 @@ function buildOverviewRows(trip: Trip) {
   });
 }
 
+function audienceLabel(spot: Trip["spots"][number] | undefined): string {
+  if (!spot?.audienceTags?.length) return "";
+  return spot.audienceTags.map((t) => AUDIENCE_LABELS[t]).join("、");
+}
+
 function buildDaySheetRows(day: Day, trip: Trip) {
   if (day.computedTimeline && day.computedTimeline.length > 0) {
     return day.computedTimeline.map((entry, i) => ({
@@ -46,6 +52,7 @@ function buildDaySheetRows(day: Day, trip: Trip) {
       抵達時間: entry.arrival,
       離開時間: entry.departure ?? "",
       "交通時間(分)": entry.travelFromPrevMinutes,
+      適合對象: audienceLabel(trip.spots.find((s) => s.id === entry.id)),
     }));
   }
   return day.spotIds.map((id, i) => {
@@ -57,6 +64,7 @@ function buildDaySheetRows(day: Day, trip: Trip) {
       抵達時間: "(尚未排序)",
       離開時間: "",
       "交通時間(分)": "",
+      適合對象: audienceLabel(spot),
     };
   });
 }

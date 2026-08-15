@@ -1,4 +1,5 @@
-import type { LatLng, SpotCategory } from "../types";
+import type { AudienceTag, LatLng, SpotCategory } from "../types";
+import { inferAudienceTags } from "../data/audienceTags";
 
 // The public Overpass instances are shared/free and can be slow or briefly
 // unavailable under load — try a couple of mirrors before giving up.
@@ -12,6 +13,7 @@ export interface OverpassSuggestion {
   name: string;
   location: LatLng;
   category: SpotCategory;
+  audienceTags: AudienceTag[];
 }
 
 /** [south, north, west, east] */
@@ -22,13 +24,19 @@ const TAG_FILTERS = [
   '["historic"~"castle|monument|memorial|fort|ruins"]',
   '["natural"="beach"]',
   '["leisure"="park"]',
+  '["leisure"="playground"]',
   '["amenity"="place_of_worship"]',
 ];
 
 function categoryFromTags(tags: Record<string, string>): SpotCategory {
   if (tags.amenity === "place_of_worship") return "shrine_temple";
   if (tags.tourism === "museum" || tags.tourism === "gallery") return "museum";
-  if (tags.natural === "beach" || tags.leisure === "park") return "park";
+  if (
+    tags.natural === "beach" ||
+    tags.leisure === "park" ||
+    tags.leisure === "playground"
+  )
+    return "park";
   if (tags.tourism === "viewpoint" || tags.historic) return "viewpoint";
   return "other";
 }
@@ -112,6 +120,7 @@ export async function fetchNearbyAttractions(
       name,
       location: { lat, lng },
       category: categoryFromTags(tags),
+      audienceTags: inferAudienceTags(tags),
     });
   }
   return results;

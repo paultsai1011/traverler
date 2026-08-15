@@ -7,6 +7,7 @@ import {
   type GeocodeResult,
 } from "../routing/geocode";
 import { CATEGORY_LABELS, DEFAULT_STAY_MINUTES } from "../data/defaultDurations";
+import { AUDIENCE_LABELS } from "../data/audienceTags";
 
 export type PickTarget = "spot" | "accommodation";
 
@@ -447,6 +448,15 @@ function SpotForm({
                 {" "}
                 · {CATEGORY_LABELS[spot.category]} · 停留 {spot.stayMinutes} 分
               </span>
+              {spot.audienceTags && spot.audienceTags.length > 0 && (
+                <span className="audience-badges">
+                  {spot.audienceTags.map((t) => (
+                    <span key={t} className="audience-badge">
+                      {AUDIENCE_LABELS[t].split(" ")[0]}
+                    </span>
+                  ))}
+                </span>
+              )}
             </span>
             <span className="entity-actions">
               <button

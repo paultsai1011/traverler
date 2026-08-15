@@ -1,10 +1,11 @@
 import { useState } from "react";
-import type { LatLng, Spot } from "../types";
+import type { AudienceTag, LatLng, Spot } from "../types";
 import { createId } from "../storage/db";
 import { searchAddress } from "../routing/geocode";
 import { clampBBox, fetchNearbyAttractions, type OverpassSuggestion } from "../routing/overpass";
 import { haversineMeters } from "../routing/osrm";
 import { CATEGORY_LABELS, DEFAULT_STAY_MINUTES } from "../data/defaultDurations";
+import { AUDIENCE_LABELS, AUDIENCE_ORDER } from "../data/audienceTags";
 
 interface SuggestSpotsProps {
   existingSpots: Spot[];
@@ -25,6 +26,9 @@ export default function SuggestSpots({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<OverpassSuggestion[]>([]);
+  const [audienceFilters, setAudienceFilters] = useState<Set<AudienceTag>>(
+    new Set()
+  );
   // Remembers the Spot id created the first time each suggestion is checked,
   // so re-checking/unchecking it toggles the same spot instead of creating
   // duplicates in the trip's spot pool.
@@ -91,9 +95,26 @@ export default function SuggestSpots({
       category: suggestion.category,
       location: suggestion.location,
       stayMinutes: DEFAULT_STAY_MINUTES[suggestion.category],
+      audienceTags: suggestion.audienceTags,
     };
     onToggleSuggestion(spot, checked);
   }
+
+  function toggleAudienceFilter(tag: AudienceTag) {
+    setAudienceFilters((prev) => {
+      const next = new Set(prev);
+      if (next.has(tag)) next.delete(tag);
+      else next.add(tag);
+      return next;
+    });
+  }
+
+  const visibleSuggestions =
+    audienceFilters.size === 0
+      ? suggestions
+      : suggestions.filter((s) =>
+          s.audienceTags.some((t) => audienceFilters.has(t))
+        );
 
   return (
     <div className="suggest-spots">
@@ -122,28 +143,57 @@ export default function SuggestSpots({
       {error && <p className="hint-error">{error}</p>}
 
       {suggestions.length > 0 && (
-        <ul className="checkbox-list suggestion-list">
-          {suggestions.map((s) => (
-            <li key={s.osmId}>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={isChecked(s)}
-                  onChange={(e) => handleToggle(s, e.target.checked)}
-                />
-                {s.name}
-                <span className="muted">
-                  {" "}
-                  · {CATEGORY_LABELS[s.category]}
-                  {centerHint &&
-                    ` · 距住宿約 ${(
-                      haversineMeters(centerHint, s.location) / 1000
-                    ).toFixed(1)} km`}
-                </span>
-              </label>
-            </li>
-          ))}
-        </ul>
+        <>
+          <div className="audience-filter-row">
+            {AUDIENCE_ORDER.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className={
+                  audienceFilters.has(tag) ? "chip active" : "chip"
+                }
+                onClick={() => toggleAudienceFilter(tag)}
+              >
+                {AUDIENCE_LABELS[tag]}
+              </button>
+            ))}
+          </div>
+          <p className="muted audience-disclaimer">
+            適合對象是根據景點類型推算（例如遊樂場→親子、觀景點→情侶），僅供參考
+          </p>
+          <ul className="checkbox-list suggestion-list">
+            {visibleSuggestions.map((s) => (
+              <li key={s.osmId}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={isChecked(s)}
+                    onChange={(e) => handleToggle(s, e.target.checked)}
+                  />
+                  {s.name}
+                  <span className="muted">
+                    {" "}
+                    · {CATEGORY_LABELS[s.category]}
+                    {centerHint &&
+                      ` · 距住宿約 ${(
+                        haversineMeters(centerHint, s.location) / 1000
+                      ).toFixed(1)} km`}
+                  </span>
+                  <span className="audience-badges">
+                    {s.audienceTags.map((t) => (
+                      <span key={t} className="audience-badge">
+                        {AUDIENCE_LABELS[t].split(" ")[0]}
+                      </span>
+                    ))}
+                  </span>
+                </label>
+              </li>
+            ))}
+            {visibleSuggestions.length === 0 && (
+              <li className="muted">沒有符合篩選條件的建議景點</li>
+            )}
+          </ul>
+        </>
       )}
     </div>
   );

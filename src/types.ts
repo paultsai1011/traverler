@@ -7,6 +7,9 @@ export type SpotCategory =
   | "viewpoint"
   | "other";
 
+/** Estimated suitability, inferred from OSM tags — not real crowd data. */
+export type AudienceTag = "toddler" | "kids" | "couple" | "family";
+
 export interface LatLng {
   lat: number;
   lng: number;
@@ -20,6 +23,7 @@ export interface Spot {
   address?: string;
   stayMinutes: number;
   notes?: string;
+  audienceTags?: AudienceTag[];
 }
 
 export interface Accommodation {

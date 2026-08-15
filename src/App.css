@@ -472,6 +472,44 @@ button.active {
   max-height: 200px;
 }
 
+.audience-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.chip {
+  background: var(--panel-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+
+.chip.active {
+  background: var(--accent-bg);
+  border-color: var(--accent);
+  color: var(--accent-hover);
+  font-weight: 600;
+}
+
+.audience-disclaimer {
+  margin: 0 0 6px;
+  font-size: 11px;
+}
+
+.audience-badges {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: 4px;
+}
+
+.audience-badge {
+  font-size: 12px;
+}
+
 .spot-picker {
   border: 1px solid var(--border);
   border-radius: 6px;
