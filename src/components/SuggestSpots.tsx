@@ -58,12 +58,17 @@ export default function SuggestSpots({
           )
       );
 
+      // Most notable first (Wikipedia/Wikidata links etc. — see popularity
+      // comment in overpass.ts), falling back to nearest-first for spots
+      // with the same score, which in practice is most of them.
       const center = centerHint ?? place.location;
-      nonDuplicate.sort(
-        (a, b) =>
+      nonDuplicate.sort((a, b) => {
+        if (b.popularity !== a.popularity) return b.popularity - a.popularity;
+        return (
           haversineMeters(center, a.location) -
           haversineMeters(center, b.location)
-      );
+        );
+      });
 
       if (nonDuplicate.length === 0) {
         setError("這個地區沒有找到新的建議景點（可能都已經在你的清單中了）");
@@ -159,6 +164,7 @@ export default function SuggestSpots({
             ))}
           </div>
           <p className="muted audience-disclaimer">
+            預設由推估的知名度排序（🌟 表示有維基百科等資料佐證，僅供參考）·
             適合對象是根據景點類型推算（例如遊樂場→親子、觀景點→情侶），僅供參考
           </p>
           <ul className="checkbox-list suggestion-list">
@@ -170,6 +176,7 @@ export default function SuggestSpots({
                     checked={isChecked(s)}
                     onChange={(e) => handleToggle(s, e.target.checked)}
                   />
+                  {s.popularity >= 3 ? "🌟 " : ""}
                   {s.name}
                   <span className="muted">
                     {" "}

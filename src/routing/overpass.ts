@@ -14,6 +14,12 @@ export interface OverpassSuggestion {
   location: LatLng;
   category: SpotCategory;
   audienceTags: AudienceTag[];
+  /** Rough notability proxy from OSM tags (Wikipedia/Wikidata links, official
+   * website, English name) — OSM has no real popularity/rating data, but
+   * well-known attractions are much more likely to carry these than obscure
+   * ones, so it's a usable signal for "which of these are worth ranking
+   * first" rather than pure nearest-first. */
+  popularity: number;
 }
 
 /** [south, north, west, east] */
@@ -27,6 +33,19 @@ const TAG_FILTERS = [
   '["leisure"="playground"]',
   '["amenity"="place_of_worship"]',
 ];
+
+function popularityScore(tags: Record<string, string>): number {
+  let score = 0;
+  if (tags.wikipedia) score += 3;
+  if (tags.wikidata) score += 2;
+  if (tags["wikipedia:ja"] || tags["wikipedia:zh"]) score += 1;
+  if (tags.wikimedia_commons) score += 1;
+  if (tags.website || tags["contact:website"]) score += 1;
+  if (tags.name_en || tags["name:en"]) score += 1;
+  if (tags.tourism === "attraction" || tags.tourism === "theme_park")
+    score += 1;
+  return score;
+}
 
 function categoryFromTags(tags: Record<string, string>): SpotCategory {
   if (tags.amenity === "place_of_worship") return "shrine_temple";
@@ -121,6 +140,7 @@ export async function fetchNearbyAttractions(
       location: { lat, lng },
       category: categoryFromTags(tags),
       audienceTags: inferAudienceTags(tags),
+      popularity: popularityScore(tags),
     });
   }
   return results;
